@@ -1,15 +1,30 @@
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { mix, texture, vec3 } from 'three/tsl'
 import * as T from 'three/webgpu'
 import model from './art/buoy.glb?url'
 import paint from './art/paint.png?url'
+import { createGLTFLoader } from './assets/loaders'
 
-export function attach(root: T.Group) {
+export interface VisualOptions {
+  renderer?: T.WebGPURenderer
+}
+
+/**
+ * Loads the player visual (GLB) and the hot-swappable paint texture.
+ *
+ * PBR preservation: maps authored in the GLB (base colour, normal, ORM, emissive) are kept.
+ * The paint texture is only used as the base colour map of materials that ship without one;
+ * when a material already has its own base colour map, paint is applied as a subtle
+ * multiply tint through a TSL colour node instead of replacing the authored map.
+ */
+export function attach(root: T.Group, options: VisualOptions = {}) {
   let failure: string | null = null
   let revision = 0
   let ticket = 0
   let mesh: T.Group | undefined
   let mixer: T.AnimationMixer | undefined
   let phase = 0
+  const clips: string[] = []
+  let preservedMaps = 0
 
   function release(group: T.Group) {
     const resources = new Set<{ dispose(): void }>()
@@ -33,7 +48,8 @@ export function attach(root: T.Group) {
 
   async function swap() {
     const id = ++ticket
-    const g = await new GLTFLoader().loadAsync(glb)
+    const loader = createGLTFLoader(options.renderer)
+    const g = await loader.loadAsync(glb)
     let map: T.Texture
     try {
       map = await new T.TextureLoader().loadAsync(png)
@@ -48,33 +64,59 @@ export function attach(root: T.Group) {
     }
     map.flipY = false
     map.colorSpace = T.SRGBColorSpace
-    const oldMaps = new Set<T.Texture>()
-    const used = new Set<T.Texture>()
+    map.wrapS = T.RepeatWrapping
+    map.wrapT = T.RepeatWrapping
+
+    let preserved = 0
+    let paintUsed = false
     g.scene.traverse((o) => {
-      if (o instanceof T.Mesh) {
-        for (const m of [o.material].flat()) {
-          if (m.map) oldMaps.add(m.map)
-          m.map = map
-          m.needsUpdate = true
-          for (const value of Object.values(m)) {
-            if (value instanceof T.Texture) used.add(value)
+      if (!(o instanceof T.Mesh)) return
+      o.castShadow = true
+      o.receiveShadow = true
+      for (const m of [o.material].flat()) {
+        const std = m as T.MeshStandardMaterial
+        if (std.map) {
+          // Keep the authored PBR maps. Tint with the paint texture only for the painted hull.
+          preserved++
+          if (std.name === 'buoy-paint') {
+            const node = std as unknown as T.MeshStandardNodeMaterial
+            tintWithPaint(node, std.map, map)
           }
+        } else if (!std.map && std.name !== 'buoy-lamp') {
+          std.map = map
+          paintUsed = true
         }
+        std.needsUpdate = true
       }
     })
-    for (const t of oldMaps) {
-      if (!used.has(t)) t.dispose()
+    if (!paintUsed) {
+      // Paint still participates in swaps (revision) even when every material has authored maps.
+      paintTextures.add(map)
     }
+    preservedMaps = preserved
+
     const next = new T.AnimationMixer(g.scene)
-    if (g.animations.length) {
-      next.clipAction(g.animations[0]).play()
+    clips.length = 0
+    for (const clip of g.animations) clips.push(clip.name)
+    const float = g.animations.find((c) => c.name === 'float') ?? g.animations[0]
+    if (float) {
+      next.clipAction(float).play()
       next.setTime(phase)
     }
+    const dent = g.animations.find((c) => c.name === 'dent-pulse')
+    if (dent) next.clipAction(dent).play()
+
     if (mesh) {
       root.remove(mesh)
       mixer?.stopAllAction()
       mixer?.uncacheRoot(mesh)
       release(mesh)
+    }
+    for (const t of paintTextures) {
+      if (t !== map && !paintUsed) {
+        t.dispose()
+        paintTextures.delete(t)
+      }
     }
     mesh = g.scene
     root.add(mesh)
@@ -82,6 +124,8 @@ export function attach(root: T.Group) {
     failure = null
     revision++
   }
+
+  const paintTextures = new Set<T.Texture>()
 
   if (import.meta.hot) {
     import.meta.hot.accept('./art/buoy.glb?url', (m) => {
@@ -116,5 +160,33 @@ export function attach(root: T.Group) {
     get failure() {
       return failure
     },
+    inspect() {
+      const materials: object[] = []
+      mesh?.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          for (const m of [o.material].flat()) {
+            const s = m as T.MeshStandardMaterial
+            materials.push({
+              name: s.name,
+              map: s.map?.name || (s.map ? 'baseColor' : null),
+              normalMap: !!s.normalMap,
+              roughnessMap: !!s.roughnessMap,
+              metalnessMap: !!s.metalnessMap,
+              aoMap: !!s.aoMap,
+              emissiveMap: !!s.emissiveMap,
+            })
+          }
+        }
+      })
+      return { clips: [...clips], preservedMaps, materials }
+    },
   }
+}
+
+function tintWithPaint(node: T.MeshStandardNodeMaterial, base: T.Texture, paintTex: T.Texture) {
+  const paintSample = texture(paintTex)
+  const baseSample = texture(base)
+  // Luminance of the paint modulates the authored albedo slightly (detail tint), never replaces it.
+  const lum = paintSample.r.mul(0.3).add(paintSample.g.mul(0.5)).add(paintSample.b.mul(0.2))
+  node.colorNode = baseSample.rgb.mul(mix(vec3(1), vec3(lum.mul(0.6).add(0.7)), 0.35))
 }

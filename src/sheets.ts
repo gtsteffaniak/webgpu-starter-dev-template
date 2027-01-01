@@ -1,13 +1,20 @@
 import {
   attributeArray,
+  color,
   Fn,
+  float,
   instanceIndex,
+  mix,
   modelViewMatrix,
+  mx_fractal_noise_float,
   positionLocal,
+  positionWorld,
   sin,
+  time,
   uint,
   uniform,
   varying,
+  vec2,
   vec3,
   vec4,
   vertexIndex,
@@ -15,6 +22,7 @@ import {
 import {
   DoubleSide,
   Mesh,
+  MeshPhysicalNodeMaterial,
   MeshStandardNodeMaterial,
   PlaneGeometry,
   type WebGPURenderer,
@@ -94,16 +102,43 @@ export function sheet(flag: boolean) {
     })().compute(count)
 
   const passes = [pass(a, b), pass(b, a)]
-  const mat = new MeshStandardNodeMaterial({
-    color: flag ? 0xff5632 : 0x087888,
-    roughness: flag ? 0.8 : 0.24,
-    side: DoubleSide,
-  })
+  const mat = flag
+    ? new MeshStandardNodeMaterial({ color: 0xff5632, roughness: 0.8, side: DoubleSide })
+    : new MeshPhysicalNodeMaterial({ side: DoubleSide })
   const field = a.element(vertexIndex)
   mat.positionNode = positionLocal.add(vec3(0, 0, field.x))
-  mat.normalNode = varying(
-    vec3(field.z, field.w, 1).transformDirection(modelViewMatrix),
-  ).normalize()
+  const waveNormal = vec3(field.z, field.w, 1)
+  if (flag) {
+    mat.normalNode = varying(waveNormal.transformDirection(modelViewMatrix)).normalize()
+  } else {
+    // Ocean shading: GPU wave slope plus animated procedural ripple detail, depth-tinted colour,
+    // low roughness and clearcoat so the sky and sun reflect off the surface.
+    const ocean = mat as MeshPhysicalNodeMaterial
+    const p = positionWorld
+    const ripple = mx_fractal_noise_float(
+      vec3(p.xz.mul(2.2).add(vec2(time.mul(0.3), time.mul(0.12))), 0),
+      4,
+    )
+    const ripple2 = mx_fractal_noise_float(
+      vec3(p.xz.mul(4.3).sub(vec2(time.mul(0.2), time.mul(0.35))), 1),
+      3,
+    )
+    const detail = vec3(ripple.mul(0.22), ripple2.mul(0.22), 0)
+    ocean.normalNode = varying(
+      waveNormal.add(detail).normalize().transformDirection(modelViewMatrix),
+    ).normalize()
+    const tint = mx_fractal_noise_float(p.mul(0.35), 3).mul(0.5).add(0.5)
+    const crest = field.x.mul(3).add(0.5).clamp()
+    ocean.colorNode = mix(
+      mix(color(0x03344c), color(0x0b7484), tint),
+      color(0x9fd4d6),
+      crest.smoothstep(0.8, 1).mul(0.45),
+    )
+    ocean.roughnessNode = mix(float(0.06), float(0.22), tint)
+    ocean.metalness = 0
+    ocean.clearcoat = 1
+    ocean.clearcoatRoughness = 0.06
+  }
 
   const mesh = new Mesh(new PlaneGeometry(width, height, n - 1, n - 1), mat)
   if (!flag) mesh.rotation.x = -Math.PI / 2

@@ -1,5 +1,27 @@
 import * as T from 'three/webgpu'
+import { createGull } from './animation/gull'
+import { createGLTFLoader, createKTX2Loader } from './assets/loaders'
+import gullUrl from './art/gull.glb?url'
+import buoyOptUrl from './art/optimized/buoy.glb?url'
+import gullOptUrl from './art/optimized/gull.glb?url'
+import ktx2Url from './art/textures/paint-albedo.ktx2?url'
+import rockAlbedoUrl from './art/textures/rock-albedo.png?url'
+import rockNormalUrl from './art/textures/rock-normal.png?url'
+import rockOrmUrl from './art/textures/rock-orm.png?url'
+import steelAlbedoUrl from './art/textures/steel-albedo.png?url'
+import steelNormalUrl from './art/textures/steel-normal.png?url'
+import steelOrmUrl from './art/textures/steel-orm.png?url'
+import fabricAlbedoUrl from './art/textures/fabric-albedo.png?url'
+import fabricNormalUrl from './art/textures/fabric-normal.png?url'
+import fabricOrmUrl from './art/textures/fabric-orm.png?url'
 import { attachInspector } from './debug/scene'
+import { buildViews } from './debug/views'
+import { bakeLightmap } from './render/lightmap'
+import { createLighting } from './render/lighting'
+import { fabricMaterial } from './render/materials'
+import { createPostStack } from './render/post'
+import { QUALITY_PRESETS, type QualityLevel, isQualityLevel, qualityFromSearch } from './render/quality'
+import { createScenery } from './render/scenery'
 import { sheet } from './sheets'
 import { cloth } from './simulation/cloth'
 import { attach } from './visual'
@@ -30,7 +52,7 @@ function installDevtoolsWebGpuGuard() {
 async function start() {
   if (import.meta.env.DEV) installDevtoolsWebGpuGuard()
 
-  const renderer = new T.WebGPURenderer({ antialias: true })
+  const renderer = new T.WebGPURenderer({ antialias: false })
   await renderer.init()
   if (!('isWebGPUBackend' in renderer.backend)) {
     throw Error('WebGPU required. Use HTTPS or localhost on a supported device.')
@@ -45,9 +67,18 @@ async function start() {
   document.body.append(renderer.domElement)
 
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(48, 1, 0.1, 55)
-  scene.background = new T.Color(0xc7e8ee)
-  scene.fog = new T.FogExp2(0xc7e8ee, 0.06)
+  const camera = new T.PerspectiveCamera(48, 1, 0.1, 80)
+  scene.fog = new T.FogExp2(0xb9d3dc, 0.018)
+
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.0
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+
+  let quality: QualityLevel = qualityFromSearch(location.search)
+  const lighting = createLighting(scene, renderer, camera)
+  const post = createPostStack(renderer, scene, camera)
+  let cameraLocked = false
 
   const offscreen = import.meta.env.DEV && location.search.includes('offscreen')
   let offscreenTarget: T.RenderTarget | undefined
@@ -58,10 +89,12 @@ async function start() {
     const w = Math.max(1, Math.floor(innerWidth))
     const h = Math.max(1, Math.floor(innerHeight))
     camera.aspect = w / h
-    camera.position.set(0, 5, Math.max(9, 6 / camera.aspect))
-    camera.lookAt(0, 0, -0.5)
+    if (!cameraLocked) {
+      camera.position.set(0, 5, Math.max(9, 6 / camera.aspect))
+      camera.lookAt(0, 0, -0.5)
+    }
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY_PRESETS[quality].pixelRatio))
     renderer.setSize(w, h)
     if (offscreenTarget && offscreenCanvas) {
       const rw = Math.max(64, Math.ceil(w / 64) * 64)
@@ -75,11 +108,8 @@ async function start() {
   resize()
   addEventListener('resize', resize)
 
-  const sun = new T.DirectionalLight(0xfff0cd, 3)
-  sun.position.set(-4, 6, 3)
-
   const player = new T.Group()
-  const visual = attach(player)
+  const visual = attach(player, { renderer })
   player.name = 'player-buoy'
   await visual.ready
   player.position.set(0, 0.28, 2)
@@ -97,15 +127,79 @@ async function start() {
   )
   ring.position.set(0, 0.45, -6)
 
-  scene.add(
-    sun,
-    new T.HemisphereLight(0xffffee, 0x728998, 1.6),
-    water.mesh,
-    flag.mesh,
-    pole,
-    player,
-    ring,
-  )
+  // Textured PBR props and scenery.
+  const texLoader = new T.TextureLoader()
+  const [
+    rockAlbedo,
+    rockNormal,
+    rockOrm,
+    steelAlbedo,
+    steelNormal,
+    steelOrm,
+    fabricAlbedo,
+    fabricNormal,
+    fabricOrm,
+    gullGltf,
+  ] = await Promise.all([
+    texLoader.loadAsync(rockAlbedoUrl),
+    texLoader.loadAsync(rockNormalUrl),
+    texLoader.loadAsync(rockOrmUrl),
+    texLoader.loadAsync(steelAlbedoUrl),
+    texLoader.loadAsync(steelNormalUrl),
+    texLoader.loadAsync(steelOrmUrl),
+    texLoader.loadAsync(fabricAlbedoUrl),
+    texLoader.loadAsync(fabricNormalUrl),
+    texLoader.loadAsync(fabricOrmUrl),
+    createGLTFLoader(renderer).loadAsync(gullUrl),
+  ])
+  const scenery = createScenery({
+    rockAlbedo,
+    rockNormal,
+    rockOrm,
+    steelAlbedo,
+    steelNormal,
+    steelOrm,
+  })
+
+  const fabric = fabricMaterial({ albedo: fabricAlbedo, normal: fabricNormal, orm: fabricOrm })
+  const flagMat = flag.mesh.material as T.MeshStandardNodeMaterial
+  flagMat.map = fabric.map
+  flagMat.normalMap = fabric.normalMap
+  flagMat.roughnessMap = fabric.roughnessMap
+  flagMat.aoMap = fabric.aoMap
+  flagMat.needsUpdate = true
+
+  pole.material = new T.MeshStandardMaterial({
+    map: steelAlbedo,
+    normalMap: steelNormal,
+    roughnessMap: steelOrm,
+    metalnessMap: steelOrm,
+    roughness: 1,
+    metalness: 1,
+  })
+  pole.castShadow = true
+  pole.receiveShadow = true
+
+  const ringMat = ring.material as T.MeshStandardMaterial
+  ringMat.metalness = 0.9
+  ringMat.roughness = 0.25
+  ringMat.emissiveIntensity = 1.6
+  ring.castShadow = true
+
+  const gull = createGull(gullGltf)
+  water.mesh.receiveShadow = true
+
+  scene.add(water.mesh, flag.mesh, pole, player, ring, scenery, gull.root)
+
+  function applyQuality(level: QualityLevel) {
+    quality = level
+    const settings = QUALITY_PRESETS[level]
+    lighting.apply(settings)
+    post.setQuality(settings)
+    renderer.setPixelRatio(Math.min(devicePixelRatio, settings.pixelRatio))
+    return settings.level
+  }
+  applyQuality(quality)
   water.mesh.name = 'water'
   flag.mesh.name = 'cloth'
   pole.name = 'flagpole'
@@ -156,6 +250,11 @@ async function start() {
     rigid?.step()
     water.step(renderer, tick / 30, p.x)
     flag.step(renderer, tick / 30)
+    gull.update(1 / 30, player.position.clone().add(new T.Vector3(0, 0.6, 0)))
+    // Alternate flight modes so crossfades are visible during play.
+    const phase = Math.floor(tick / 150) % 3
+    const wanted = (['fly', 'glide', 'fly'] as const)[phase]
+    if (gull.state !== wanted) gull.setState(wanted, 0.6)
     ring.position.z += 0.11
     if (ring.position.z >= 2) {
       if (Math.abs(ring.position.x - p.x) < 0.65) score++
@@ -186,11 +285,75 @@ async function start() {
           swapFailure: visual.failure,
           backend: 'WebGPU',
           rigid: rigid?.inspect(),
+          quality,
+          gull: gull.inspect(),
+          visual: visual.inspect(),
         }),
         pause: (value: boolean) => {
           paused = value === true
         },
         steer,
+        quality: (level?: string) => (isQualityLevel(level) ? applyQuality(level) : quality),
+        post: () => post.describe(),
+        gullState: (name: string, fade?: number) => gull.setState(name, fade),
+        compressedAssets: async () => {
+          const loader = createGLTFLoader(renderer)
+          const [buoyOpt, gullOpt] = await Promise.all([
+            loader.loadAsync(buoyOptUrl),
+            loader.loadAsync(gullOptUrl),
+          ])
+          let meshes = 0
+          buoyOpt.scene.traverse((o) => {
+            if ((o as T.Mesh).isMesh) meshes++
+          })
+          const tex = await createKTX2Loader(renderer).loadAsync(ktx2Url)
+          const image = tex.image as { width: number; height: number }
+          return {
+            buoyMeshes: meshes,
+            buoyMaps: (() => {
+              let maps = 0
+              buoyOpt.scene.traverse((o) => {
+                const m = (o as T.Mesh).material as T.MeshStandardMaterial | undefined
+                if (m?.normalMap) maps++
+              })
+              return maps
+            })(),
+            gullSkins: (() => {
+              let skins = 0
+              gullOpt.scene.traverse((o) => {
+                if ((o as T.SkinnedMesh).isSkinnedMesh) skins++
+              })
+              return skins
+            })(),
+            gullClips: gullOpt.animations.map((c) => c.name),
+            ktx2: [image.width, image.height],
+          }
+        },
+        bakeLightmap: (iterations = 60) => {
+          const targets: T.Object3D[] = []
+          scenery.traverse((o) => {
+            // LOD levels share materials; baking one level would tint the others, so skip LODs.
+            if ((o as T.Mesh).isMesh && o.name !== '' && !(o.parent as T.LOD)?.isLOD) targets.push(o)
+          })
+          return bakeLightmap(renderer, camera, [pole, ...targets], { iterations })
+        },
+        views: () => Object.keys(buildViews(player)),
+        view: (name: string) => {
+          if (name === 'gameplay') {
+            cameraLocked = false
+            camera.fov = 48
+            resize()
+            return true
+          }
+          const v = buildViews(player)[name]
+          if (!v) return false
+          cameraLocked = true
+          camera.fov = v.fov ?? 48
+          camera.position.fromArray(v.position)
+          camera.lookAt(new T.Vector3().fromArray(v.focus))
+          camera.updateProjectionMatrix()
+          return true
+        },
         advance: (count: number) => {
           if (paused && Number.isInteger(count)) {
             for (let i = 0; i < Math.min(count, 120); i++) step()
@@ -227,7 +390,7 @@ async function start() {
       if (pending || !offscreenTarget || !offscreenCanvas || !offscreenCtx) return
       pending = true
       if (!paused) step()
-      renderer.render(scene, camera)
+      post.render()
       inspector?.sample()
       const cw = offscreenCanvas.width
       const ch = offscreenCanvas.height
@@ -249,7 +412,7 @@ async function start() {
       step()
       debt -= 1 / 30
     }
-    renderer.render(scene, camera)
+    post.render()
     inspector?.sample()
     frames++
   })
