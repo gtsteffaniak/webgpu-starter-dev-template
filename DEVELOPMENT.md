@@ -31,7 +31,11 @@ Build the current mounted game with docker compose exec -T dev npm run build and
 
 Use Node 24, npm ci, node art.mjs --init, npm run lint, npm run build and npm run dev. Install Chromium with npx playwright install chromium or set CHROME to a compatible executable. Run npm run check:ci (lint, typecheck, E2E + Three.js DevTools MCP probe) or npm run check separately. Set SOFTWARE_GPU=1 for trusted local diagnostics. Screenshots and traces go under test-results. Keep @playwright/test, the Dockerfile version check and Playwright image tag aligned. Regenerate the lockfile on dependency updates. Test both target architectures before claiming cross-platform coverage.
 
-## AI browser control
+## Real-GPU browser (gpu mode, default for development)
+
+Attach both MCP servers to an already running Chrome/Edge with a real GPU instead of letting them launch a headless browser. Start the browser with `--remote-debugging-port=9222` and a separate `--user-data-dir`, run `npm run gpu:check`, then use `npm run mcp:gpu` and `npm run mcp:three:gpu` (example client config: `docs/mcp.gpu.example.json`). Remote servers use SSH tunnels for the CDP port, Vite (5173) and the DevTools bridge (9333). `gpu:check` warns on software adapters; `--require` or `REQUIRE_GPU=1` makes that a failure. Full setup for Windows, WSL, macOS, Linux, remote servers and Docker is in [docs/GPU.md](docs/GPU.md). The headless commands below stay supported for tests, CI and machines without a GPU.
+
+## AI browser control (headless software path)
 
 With dev running, configure the MCP client to execute the following stdio command in the project. Substitute the absolute path and pass each argument separately. No public MCP port is required.
 

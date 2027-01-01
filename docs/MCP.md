@@ -1,5 +1,7 @@
 # AI browser and scene inspection
 
+Both MCP servers run in two modes: **gpu mode** (default for development) attaches them to an existing real-GPU Chrome/Edge over CDP, and the **headless software path** launches a headless browser for tests, CI and machines without a GPU. See [GPU.md](GPU.md).
+
 This starter requires and ships **two** pinned stdio MCP servers configured in `.mcp.json` and `.cursor/mcp.json`, paired with the development-only `window.gameLab` API:
 
 1. **Three.js DevTools MCP** (`threejs-devtools-mcp@0.5.0`) — 69 Three.js-native tools (`scene_tree`, `object_details`, `material_list`, `renderer_info`, `set_object_transform`, `pending_changes`, `revert_changes`, `performance_snapshot`, `take_screenshot`, etc.).
@@ -14,9 +16,16 @@ This starter requires and ships **two** pinned stdio MCP servers configured in `
    - Docker stdio command: `docker compose -f /absolute/path/compose.yaml exec -T dev node tests/e2e/mcp.mjs`.
    - Uses the installed Chromium explicitly, no public MCP listener. Navigate to `http://127.0.0.1:5173/?offscreen` inside Docker or headless software GPU environments. Use trusted local pages only.
 
+## gpu mode (attach to a real-GPU browser)
+
+- Playwright MCP: `npm run mcp:gpu` (or `GPU_CDP_URL=http://127.0.0.1:9222 node tests/e2e/mcp.mjs`) passes `--cdp-endpoint` to `@playwright/mcp@0.0.88`.
+- Three.js DevTools MCP: `npm run mcp:three:gpu` runs `threejs-devtools-mcp@0.5.0` with `BROWSER=none` and `BRIDGE_PORT=9333`, then opens the bridge URL in the attached browser over CDP. In 0.5.0 `CDP_PORT` launches a new browser with a debugging port rather than attaching to an existing one, so gpu mode does not use it.
+- Docker: `docker compose exec -T -e GPU_CDP_URL=http://host.docker.internal:9223 dev npm run mcp:gpu` after `npm run gpu:cdp-forward` on the host.
+- Example client config: `docs/mcp.gpu.example.json` and `.cursor/mcp.gpu.example.json`.
+
 ## Built-in `window.gameLab` API (dev-only)
 
-`gameLab.inspect()` reports game state, `gameLab.scene()` returns the named object tree and stable session UUIDs, `gameLab.metrics()` returns last rendered frame counters and memory counts, `gameLab.camera([x,y,z],[x,y,z])` previews camera, `gameLab.transform(uuid,[x,y,z])` previews explicitly editable props, and `gameLab.pause(true)`, `steer(x)`, `advance(n)` enable repeatable deterministic inspection. Keep live edits transient until persisted in source. Production has no `gameLab`.
+`gameLab.inspect()` reports game state, the WebGPU adapter (`gpu`) and `realGpu`, `gameLab.scene()` returns the named object tree and stable session UUIDs, `gameLab.metrics()` returns last rendered frame counters and memory counts, `gameLab.camera([x,y,z],[x,y,z])` previews camera, `gameLab.transform(uuid,[x,y,z])` previews explicitly editable props, and `gameLab.pause(true)`, `steer(x)`, `advance(n)` enable repeatable deterministic inspection. Keep live edits transient until persisted in source. Production has no `gameLab`.
 
 This integration is agent-neutral. A client may use `.mcp.json`, `.cursor/mcp.json`, direct Playwright, or other authorized browser tooling. Do not require vendor-specific plugins or expose arbitrary shell commands through a webpage.
 
