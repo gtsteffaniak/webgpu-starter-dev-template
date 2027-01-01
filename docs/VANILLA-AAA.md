@@ -1,6 +1,6 @@
 # Vanilla Three.js AAA-style pipeline
 
-This template authors higher-end models, materials, lighting, animation and review captures with **vanilla Three.js only**: `three`, `three/webgpu`, `three/tsl` and `three/addons`, plus small Node build tools (`@gltf-transform/*`, `pngjs`) pinned in the lockfile. **Blender and Unreal Engine are not required and are not used** by the default pipeline, tests or CI. No paid or generative asset APIs are used. Three.js is pinned at `0.188.0` (r188).
+This template authors higher-end models, materials, lighting, animation and review captures with **vanilla Three.js only**: `three`, `three/webgpu`, `three/tsl` and `three/addons`, plus two focused MIT WebGPU libraries (`three-gtvbao` and lazy-loaded `three-avbd`) and small Node build tools (`@gltf-transform/*`, `pngjs`) pinned in the lockfile. **Blender and Unreal Engine are not required and are not used** by the default pipeline, tests or CI. No paid or generative asset APIs are used. Three.js is pinned at `0.188.0` (r188).
 
 ## Commands
 
@@ -30,18 +30,42 @@ Tileable noise/fbm/worley, height-to-normal Sobel baking, ORM packing, PNG and u
 - `SkyMesh` (built on r188 `SkyNode`) is created but hidden: as a visible background or PMREM source it washed the scene out. A `SkyNode` background also rendered black in the software path, so the flat background stays.
 - Experimental baked lightmaps: `gameLab.bakeLightmap()` uses `ProgressiveLightMapGPU`. It warns about a missing `uv1` and the result is faint; treat it as experimental.
 
-## Post stack (src/render/post.ts)
+## Post stack and GT-VBAO (src/render/post.ts)
 
-r188 `RenderPipeline` (formerly PostProcessing). Quality via `?quality=low|medium|high|ultra` or `gameLab.quality(level)`; default medium.
+r188 `RenderPipeline` (formerly PostProcessing). Quality via `?quality=low|medium|high|ultra` or `gameLab.quality(level)`; default medium. Override AO via `?ao=gtvbao|ssao|none` or `gameLab.aoMode(mode)`.
 
 | Level | Features |
 | --- | --- |
 | low | no shadows, no post |
 | medium | shadows, bloom, FXAA |
-| high | + SSAO through `builtinAOContext` |
-| ultra | + pre-pass + `reprojectedBeauty`, SSGI multi-bounce through `builtinIndirectDiffuseContext`, SSR through `builtinIndirectSpecularContext`, TAAU + FSR1, cascaded shadows |
+| high | + GT-VBAO (`three-gtvbao`, `No Temporal Low` preset with depth-aware upsample + denoiser) through `builtinAOContext`; SSAO fallback available |
+| ultra | + opaque pre-pass + `reprojectedBeauty`, GT-VBAO, SSGI multi-bounce through `builtinIndirectDiffuseContext`, SSR through `builtinIndirectSpecularContext`, TAAU + FSR1, cascaded shadows |
 
-Known issues on the software WebGPU path: GTAO produced dark streaks on the water although its AO buffer was clean, so high/ultra use SSAO. SSR with `reflectNonMetals: true` drew orange streaks on the water, so it reflects metals only. Ultra needs several seconds before the first frames appear. MSAA is off (`antialias: false`) because it conflicted with the post stack.
+GT-VBAO (`three-gtvbao@0.4.0`, MIT, verified on Three.js r188) runs off the opaque pre-pass (`prePass.transparent = false`, `createPassthroughAoContext()`, `renderPassAfter()`) and applies its denoised, depth-aware upsampled occlusion through `builtinAOContext`. Unlike r188's built-in GTAO (which produced dark streaks on the water), GT-VBAO renders cleanly on both `high` and `ultra`. Known issues on the software WebGPU path: SSR with `reflectNonMetals: true` drew orange streaks on the water, so it reflects metals only. Ultra needs several seconds before the first frames appear on software WebGPU. MSAA is off (`antialias: false`) because it conflicted with the post stack.
+
+## GPU physics with three-avbd (src/simulation/avbd.ts)
+
+`three-avbd@0.3.0` (MIT) is a first-class, lazy-loaded WebGPU physics solver (Augmented Vertex Block Descent) that shares `WebGPURenderer`'s GPU device and renders directly from solver buffers through `BodyMesh`. Enable the demo mooring chain with `?avbd` (it coexists with `?physics` Rapier and the TSL compute cloth flag).
+
+### Choosing Rapier vs three-avbd vs TSL compute
+
+| Need | Recommended backend | Module / flag | Notes |
+| --- | --- | --- | --- |
+| CPU-authoritative gameplay collisions, triggers, deterministic scoring | **Rapier** (`@dimforge/rapier3d-compat`) | `src/simulation/rigid.ts` (`?physics`) | Lazy-loaded WASM; instant synchronous CPU readback |
+| GPU jointed chains, ropes, breakable welds, large piles, many-body rigid dynamics | **three-avbd** (`three-avbd`) | `src/simulation/avbd.ts` (`?avbd`) | Lazy-loaded WebGPU compute + `BodyMesh`; use `world.read(subset)` on demand only, never every frame |
+| Lightweight custom vertex/grid effects (water heightfield, simple flag membrane) | **TSL compute** | `src/sheets.ts`, `src/simulation/cloth.ts` | Zero extra dependency; ping-pong storage buffers |
+
+### Minimal `three-avbd` recipe
+
+```ts
+const { World, BodyMesh } = await import('three-avbd') // dynamic import keeps default bundle lean
+const world = await World.create({ renderer, maxBodies: 64, dt: 1 / 60, iterations: 16 })
+const anchor = world.addBox({ size: [0.24, 1.6, 0.24], position: [2.4, 0.55, 1.6], fixed: true })!
+const link = world.addBox({ size: [0.3, 0.09, 0.09], position: [2.0, 1.2, 1.6], density: 4 })!
+world.addJoint(anchor, link, { type: 'ball', anchorA: [0, 0.78, 0], anchorB: [0.15, 0, 0] })
+scene.add(new BodyMesh(world, { bodies: 'box', material: new T.MeshStandardNodeMaterial() }))
+// Each fixed tick: world.update(1 / 30). Only call await world.read([link]) on demand.
+```
 
 ## Animation
 
@@ -58,3 +82,11 @@ Use `gameLab.view(name)` and `gameLab.views()`, then capture and compare. Judge 
 ## Optional Blender MCP (disabled by default)
 
 The vanilla pipeline does not need Blender. If a project wants Blender for sculpting or complex retopology, copy the optional entry from [`docs/mcp.blender.optional.json`](mcp.blender.optional.json) ([ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)) into a local MCP config. It is not in the default `.mcp.json`. Export GLB from Blender, then run `npm run art:optimize -- export.glb --out src/art/export.glb` and load it like the generated assets. Nothing in tests or CI depends on Blender.
+
+## External example skills (reference only)
+
+For focused Three.js graphics recipes, WebGPU/TSL hygiene checks and example scenes, consult [scottstts/Threejs-Awesome-Graphics-Agent-Skills](https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills/tree/9cea4b6e810e08edff0d89968aa9a26b53f175da) at pinned commit `9cea4b6e810e08edff0d89968aa9a26b53f175da`:
+
+- **Useful for:** `threejs-rendering-audit` (WGSL `NaN`/bloom-flash guards, normal/material traps, pass-order hygiene), `threejs-rendering-performance` (WebGPU profiling, pass attribution), `threejs-lighting-and-gi`, `threejs-procedural-materials`, `threejs-spectral-ocean`, `threejs-volumetric-clouds` and the example gallery.
+- **How to use:** read the relevant skill or example online at the pinned commit as reference when designing or auditing a scene. Do **not** clone, vendor or add it to `package.json`.
+- **License note:** the repository declares `MIT AND GPL-3.0-only` because some example assets are GPL-3.0. **Do not copy GPL-3.0 assets or code into this repository.**

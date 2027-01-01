@@ -31,3 +31,14 @@ Reproduce at a known camera, viewport and tick. Modify one behavior or asset at 
 
 - Author models, PBR textures, lighting, post and animation with vanilla Three.js r188 (three core, three/webgpu, three/tsl, three/addons) as described in [docs/VANILLA-AAA.md](../../../docs/VANILLA-AAA.md). Blender and Unreal Engine are not required. Use `npm run capture`, `npm run capture:sequence` and `npm run compare` for deterministic multi-angle review, and `npm run art:optimize` for meshopt compression.
 - Blender MCP ([ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)) is an optional integration, disabled by default; see `docs/mcp.blender.optional.json`. If used, export GLB from Blender and pass it through `art:optimize`. Do not add Blender to tests or CI.
+
+## First-class graphics and physics libraries
+
+- **GT-VBAO (`three-gtvbao`):** pinned MIT visibility-bitmask AO used by default on `high` and `ultra` in `src/render/post.ts` via `builtinAOContext`, with SSAO fallback selectable through `?ao=gtvbao|ssao|none` or `gameLab.aoMode()`. Keep `renderPassAfter` and `createPassthroughAoContext()` on the opaque pre-pass when editing the post stack.
+- **`three-avbd`:** pinned MIT WebGPU AVBD physics solver (`src/simulation/avbd.ts`, `?avbd`) for GPU-simulated jointed chains, ropes, breakable welds and many-body rigid dynamics. Always load it via dynamic `import()` so it stays out of the default entry chunk, and use `world.read(subset)` on demand rather than every frame. See [simulation rules](references/simulation.md) for choosing Rapier vs `three-avbd` vs TSL compute.
+
+## External example skills (reference only)
+
+- Consult [scottstts/Threejs-Awesome-Graphics-Agent-Skills](https://github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills/tree/9cea4b6e810e08edff0d89968aa9a26b53f175da) at pinned commit `9cea4b6e810e08edff0d89968aa9a26b53f175da` online for WebGPU/TSL hygiene audits (`threejs-rendering-audit`), runtime profiling (`threejs-rendering-performance`), lighting/GI, procedural materials and example scenes.
+- Do **not** clone, vendor or add it to `package.json`.
+- **License note:** upstream declares `MIT AND GPL-3.0-only` because some example assets are GPL-3.0; never copy GPL-3.0 assets or code into this repository.

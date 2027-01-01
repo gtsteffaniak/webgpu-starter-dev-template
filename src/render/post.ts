@@ -15,18 +15,27 @@ import {
   mrt,
   normalView,
   output,
-  packNormalToOctahedral,
   pass,
+  positionView,
   roughness,
   saturation,
-  unpackOctahedralToNormal,
+  screenUV,
   vec3,
   vec4,
   velocity,
   velocityViewZ,
 } from 'three/tsl'
 import * as T from 'three/webgpu'
-import type { QualitySettings } from './quality'
+import {
+  applyGtvbaoPreset,
+  createPassthroughAoContext,
+  type GTVBAODenoiseNode,
+  type GTVBAONode,
+  gtvbao,
+  gtvbaoDenoise,
+  renderPassAfter,
+} from 'three-gtvbao'
+import type { AoMode, QualitySettings } from './quality'
 
 export interface PostStack {
   render(): void
@@ -37,10 +46,10 @@ export interface PostStack {
 
 /**
  * r188 RenderPipeline stack (formerly PostProcessing):
- * - pre-pass (oct-packed normal + velocity) feeding reprojectedBeauty for screen-space effects
+ * - opaque pre-pass (normalView + velocity) feeding GT-VBAO, reprojectedBeauty, SSGI and SSR
+ * - GT-VBAO (default on high/ultra) or SSAO fallback through builtinAOContext
  * - SSGI with multi-bounce feedback (ultra) through builtinIndirectDiffuseContext
  * - SSR (ultra) through builtinIndirectSpecularContext
- * - GTAO (high+) through builtinAOContext
  * - bloom, colour grading
  * - FXAA (medium/high) or TAAU + FSR1 sharpening (ultra)
  * Tone mapping is applied by RenderPipeline's output transform.
@@ -52,21 +61,42 @@ export function createPostStack(
 ): PostStack {
   const pipeline = new T.RenderPipeline(renderer)
   let settings: QualitySettings | undefined
+  let activeGtvbao: GTVBAONode | undefined
+  let activeDenoise: GTVBAODenoiseNode | undefined
+
+  function disposeAoNodes() {
+    activeDenoise?.dispose()
+    activeDenoise = undefined
+    activeGtvbao?.dispose()
+    activeGtvbao = undefined
+  }
 
   function build(q: QualitySettings) {
+    disposeAoNodes()
+
+    const aoMode: AoMode = q.ao ? q.aoMode : 'none'
+    const useGtvbao = aoMode === 'gtvbao'
     const screenSpace = q.ssr || q.gi
+
     let prePass: ReturnType<typeof pass> | undefined
-    if (screenSpace) {
+    if (screenSpace || useGtvbao) {
       prePass = pass(scene, camera)
+      prePass.transparent = false
       prePass.setMRT(
         mrt({
           normal: normalView,
           velocity: vec3(velocity, velocityViewZ),
         }),
       )
+      if (useGtvbao) {
+        prePass.contextNode = createPassthroughAoContext()
+      }
     }
 
     const scenePass = pass(scene, camera)
+    if (prePass && useGtvbao) {
+      renderPassAfter(scenePass, prePass)
+    }
     scenePass.setMRT(
       mrt({
         output,
@@ -79,7 +109,7 @@ export function createPostStack(
     const normal = scenePass.getTextureNode('normal')
 
     let contextNode: T.ContextNode<unknown> | null = null
-    if (prePass) {
+    if (prePass && screenSpace) {
       const history = reprojectedBeauty(scenePass, prePass)
       const preDepth = prePass.getTextureNode('depth')
       const preNormal = prePass.getTextureNode('normal') as unknown as T.Node<'vec3'>
@@ -102,7 +132,31 @@ export function createPostStack(
       }
     }
 
-    if (q.ao) {
+    if (useGtvbao && prePass) {
+      const preDepth = prePass.getTextureNode('depth')
+      const preNormal = prePass.getTextureNode('normal')
+      const aoNode = gtvbao(preDepth, preNormal, camera)
+      renderPassAfter(aoNode, prePass)
+      const denoiseNode = gtvbaoDenoise(aoNode.getTextureNode(), preDepth, preNormal, camera, {
+        linearDepthSource: aoNode,
+      })
+      renderPassAfter(denoiseNode, aoNode)
+      applyGtvbaoPreset(aoNode, 'No Temporal Low', denoiseNode)
+      aoNode.setVariantChangeCallback(() => {
+        pipeline.needsUpdate = true
+      })
+      activeGtvbao = aoNode
+      activeDenoise = denoiseNode
+
+      const aoFactor = aoNode.createDepthAwareAo(denoiseNode.getTextureNode(), {
+        screenUv: screenUV,
+        viewPosition: positionView,
+        viewNormal: normalView,
+      })
+      contextNode = contextNode
+        ? builtinAOContext(aoFactor, contextNode)
+        : builtinAOContext(aoFactor)
+    } else if (aoMode === 'ssao') {
       const aoPass = ao(depth, normal, camera)
       aoPass.radius.value = 0.6
       aoPass.samples.value = 12
@@ -138,19 +192,29 @@ export function createPostStack(
       pipeline.render()
     },
     setQuality(q) {
-      if (settings && settings.level === q.level) return
-      settings = q
-      build(q)
+      if (
+        settings &&
+        settings.level === q.level &&
+        settings.aoMode === q.aoMode &&
+        settings.ao === q.ao
+      ) {
+        return
+      }
+      settings = { ...q }
+      build(settings)
     },
     dispose() {
+      disposeAoNodes()
       pipeline.dispose()
     },
     describe() {
+      const aoMode: AoMode = settings?.ao ? settings.aoMode : 'none'
       return settings
         ? {
             level: settings.level,
             bloom: settings.bloom,
-            ao: settings.ao,
+            ao: aoMode !== 'none',
+            aoMode,
             gi: settings.gi,
             ssr: settings.ssr,
             antialias: settings.antialias,
