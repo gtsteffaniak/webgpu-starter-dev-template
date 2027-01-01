@@ -5,10 +5,15 @@
   "scripts": {
     "art": "node art.mjs",
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome check --write",
+    "build": "npm run typecheck && vite build",
     "check": "playwright test --config tests/e2e/playwright.config.mjs",
-    "mcp": "playwright-mcp --isolated",
     "check:hmr": "npm run check -- --grep swap",
+    "check:ci": "npm run lint && npm run typecheck && DEVTOOLS_PROBE=1 npm run check",
+    "mcp": "node tests/e2e/mcp.mjs",
+    "mcp:three": "node tests/e2e/three-mcp.mjs",
     "dev:container": "vite --host 0.0.0.0 --strictPort",
     "mcp:container": "node tests/e2e/mcp.mjs",
     "probe:devtools": "DEVTOOLS_PROBE=1 npm run check -- --grep 'render and steer'",
@@ -19,6 +24,7 @@
     "three": "0.182.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@gltf-transform/core": "4.5.1",
     "@playwright/mcp": "0.0.88",
     "@playwright/test": "1.63.0",
