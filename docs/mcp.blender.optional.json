@@ -1,0 +1,11 @@
+{
+  "_comment": "OPTIONAL. Not enabled by default. Requires a running Blender with the blender-mcp addon. The vanilla Three.js pipeline works without it.",
+  "mcpServers": {
+    "blender-optional": {
+      "command": "uvx",
+      "args": [
+        "blender-mcp"
+      ]
+    }
+  }
+}

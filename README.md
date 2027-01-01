@@ -22,5 +22,6 @@ Read [AGENTS.md](AGENTS.md) first. Claude Code uses [CLAUDE.md](CLAUDE.md). The 
 - [Asset pipeline](docs/ASSET-PIPELINE.md)
 - [Performance and verification](docs/VERIFICATION.md)
 - [MCP integration and compatibility](docs/MCP.md)
+- [Vanilla Three.js AAA-style pipeline](docs/VANILLA-AAA.md) (no Blender or Unreal required)
 
 Source archives are available from GitHub by commit or tag. CI produces a static build and test artifacts; the tag workflow creates exportable release archives if CI passes. Use the native browser to judge appearance and GPU performance. No promise of cross-device FPS is made.
