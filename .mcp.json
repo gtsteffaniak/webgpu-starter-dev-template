@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "node",
+      "args": ["tests/e2e/mcp.mjs"]
+    },
+    "threejs-devtools": {
+      "command": "node",
+      "args": ["tests/e2e/three-mcp.mjs"]
+    }
+  }
+}

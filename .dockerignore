@@ -11,3 +11,6 @@
 !tests/e2e/**
 **/node_modules
 **/.env*
+!biome.json
+!tools
+!tools/**
