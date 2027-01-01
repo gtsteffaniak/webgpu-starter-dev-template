@@ -33,7 +33,9 @@ page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text())
 })
-await page.goto(server.resolvedUrls.local[0] + '?physics&quality=' + quality + (software ? '&offscreen' : ''))
+await page.goto(
+  server.resolvedUrls.local[0] + '?physics&quality=' + quality + (software ? '&offscreen' : ''),
+)
 await page.waitForFunction(() => window.gameLab?.inspect().frames >= 3, null, { timeout: 120000 })
 await page.evaluate((v) => {
   gameLab.pause(true)
@@ -49,7 +51,10 @@ for (let i = 0; i < frames; i++) {
   await page.screenshot({ path: file })
   index.push({ frame: i, tick: await page.evaluate(() => gameLab.inspect().tick), file })
 }
-writeFileSync(resolve(outDir, 'index.json'), JSON.stringify({ view, quality, step, frames: index, errors }, null, 2))
+writeFileSync(
+  resolve(outDir, 'index.json'),
+  JSON.stringify({ view, quality, step, frames: index, errors }, null, 2),
+)
 console.log('Captured ' + frames + ' frames into ' + outDir)
 await browser.close()
 await server.close()

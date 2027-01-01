@@ -9,6 +9,7 @@ import {
   mx_fractal_noise_float,
   positionLocal,
   positionWorld,
+  select,
   sin,
   time,
   uint,
@@ -47,21 +48,28 @@ export function sheet(flag: boolean) {
       const y = i.div(uint(n))
       const at = (j: Parameters<typeof src.element>[0]) => src.element(j).x
 
-      const l = at(i.sub(x.min(uint(1))))
+      const l = at(i.sub(select(x.greaterThan(uint(0)), uint(1), uint(0))))
       const r = at(
         i.add(
-          uint(n - 1)
-            .sub(x)
-            .min(uint(1)),
+          select(
+            uint(n - 1)
+              .sub(x)
+              .greaterThan(uint(0)),
+            uint(1),
+            uint(0),
+          ),
         ),
       )
-      const u = at(i.sub(y.min(uint(1)).mul(uint(n))))
+      const u = at(i.sub(select(y.greaterThan(uint(0)), uint(1), uint(0)).mul(uint(n))))
       const d = at(
         i.add(
-          uint(n - 1)
-            .sub(y)
-            .min(uint(1))
-            .mul(uint(n)),
+          select(
+            uint(n - 1)
+              .sub(y)
+              .greaterThan(uint(0)),
+            uint(1),
+            uint(0),
+          ).mul(uint(n)),
         ),
       )
 

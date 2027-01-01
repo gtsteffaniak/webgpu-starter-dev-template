@@ -57,7 +57,10 @@ for (const view of views) {
     manifest.views.push({ view, error: 'unknown view' })
     continue
   }
-  await page.waitForFunction((f) => gameLab.inspect().frames > f + 2, await page.evaluate(() => gameLab.inspect().frames))
+  await page.waitForFunction(
+    (f) => gameLab.inspect().frames > f + 2,
+    await page.evaluate(() => gameLab.inspect().frames),
+  )
   const file = resolve(outDir, view + '.png')
   await page.screenshot({ path: file })
   const entry = { view, file, metrics: await page.evaluate(() => gameLab.metrics()) }
@@ -78,7 +81,13 @@ for (const view of views) {
 }
 await page.evaluate(() => gameLab.view('gameplay'))
 writeFileSync(resolve(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2))
-console.log('Captured ' + manifest.views.length + ' views into ' + outDir + (errors.length ? ' with ' + errors.length + ' errors' : ''))
+console.log(
+  'Captured ' +
+    manifest.views.length +
+    ' views into ' +
+    outDir +
+    (errors.length ? ' with ' + errors.length + ' errors' : ''),
+)
 await browser.close()
 await server?.close()
 if (errors.length) process.exitCode = 1

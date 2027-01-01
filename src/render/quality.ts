@@ -8,7 +8,8 @@ export interface QualitySettings {
   bloom: boolean
   ao: boolean
   ssr: boolean
-  antialias: 'none' | 'fxaa' | 'traa'
+  gi: boolean
+  antialias: 'none' | 'fxaa' | 'taau'
   pixelRatio: number
 }
 
@@ -21,6 +22,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualitySettings> = {
     bloom: false,
     ao: false,
     ssr: false,
+    gi: false,
     antialias: 'none',
     pixelRatio: 1,
   },
@@ -32,6 +34,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualitySettings> = {
     bloom: true,
     ao: false,
     ssr: false,
+    gi: false,
     antialias: 'fxaa',
     pixelRatio: 1.25,
   },
@@ -43,6 +46,7 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualitySettings> = {
     bloom: true,
     ao: true,
     ssr: false,
+    gi: false,
     antialias: 'fxaa',
     pixelRatio: 1.5,
   },
@@ -54,7 +58,8 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualitySettings> = {
     bloom: true,
     ao: true,
     ssr: true,
-    antialias: 'traa',
+    gi: true,
+    antialias: 'taau',
     pixelRatio: 2,
   },
 }

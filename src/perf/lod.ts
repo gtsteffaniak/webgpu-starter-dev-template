@@ -1,3 +1,4 @@
+import { lodDither } from 'three/tsl'
 import * as T from 'three/webgpu'
 
 export interface LodLevel {
@@ -5,15 +6,33 @@ export interface LodLevel {
   distance: number
 }
 
-/** Build a THREE.LOD from levels sorted by distance. */
-export function createLOD(name: string, levels: LodLevel[], hysteresis = 0.1) {
+/**
+ * Build a THREE.LOD from levels sorted by distance. With `dither`, r188 LOD transitions
+ * crossfade adjacent levels with a screen-door dither (material.maskNode = lodDither()).
+ * Materials are cloned per level so the dither mask does not leak to other users.
+ */
+export function createLOD(
+  name: string,
+  levels: LodLevel[],
+  hysteresis = 0.1,
+  options: { dither?: boolean } = {},
+) {
   const lod = new T.LOD()
   lod.name = name
+  lod.transition = options.dither === true
   for (const level of [...levels].sort((a, b) => a.distance - b.distance)) {
     level.object.traverse((o) => {
       if (o instanceof T.Mesh) {
         o.castShadow = true
         o.receiveShadow = true
+        if (options.dither) {
+          const mats = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => {
+            const c = m.clone() as T.NodeMaterial
+            c.maskNode = lodDither()
+            return c
+          })
+          o.material = Array.isArray(o.material) ? mats : mats[0]
+        }
       }
     })
     lod.addLevel(level.object, level.distance, hysteresis)

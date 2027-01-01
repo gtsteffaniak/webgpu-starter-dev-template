@@ -95,5 +95,10 @@ if (diffIdx >= 0) writeFileSync(args[diffIdx + 1], PNG.sync.write(diff))
 if (args.includes('--json')) console.log(JSON.stringify(result))
 else
   console.log(
-    'SSIM ' + result.ssim + '  changed ' + (result.changedPixelRatio * 100).toFixed(2) + '%  meanAbsDiff ' + result.meanAbsDiff,
+    'SSIM ' +
+      result.ssim +
+      '  changed ' +
+      (result.changedPixelRatio * 100).toFixed(2) +
+      '%  meanAbsDiff ' +
+      result.meanAbsDiff,
   )

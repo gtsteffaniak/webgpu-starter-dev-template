@@ -10,12 +10,14 @@ async function withPage(p, quality, fn) {
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => {
-    if (m.type() === 'error' || /validation error|invalid shader/i.test(m.text())) errors.push(m.text())
+    if (m.type() === 'error' || /validation error|invalid shader/i.test(m.text()))
+      errors.push(m.text())
   })
   const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
   await server.listen()
   try {
-    const query = '?physics&quality=' + quality + (process.env.SOFTWARE_GPU === '1' ? '&offscreen' : '')
+    const query =
+      '?physics&quality=' + quality + (process.env.SOFTWARE_GPU === '1' ? '&offscreen' : '')
     await p.goto(server.resolvedUrls.local[0] + query)
     await p.waitForFunction(() => window.gameLab?.inspect().frames >= 3, null, { timeout: 120000 })
     await fn(errors)
@@ -55,7 +57,15 @@ test('AAA stack: PBR maps preserved, post stack, lighting, rig, budgets', async 
     assert(changed.transitions > s.gull.transitions)
 
     const names = await p.evaluate(() => gameLab.scene().map((o) => o.name))
-    for (const n of ['gull', 'scenery', 'instanced-rocks', 'batched-markers', 'island-0', 'sun', 'sky']) {
+    for (const n of [
+      'gull',
+      'scenery',
+      'instanced-rocks',
+      'batched-markers',
+      'island-0',
+      'sun',
+      'sky',
+    ]) {
       assert(names.includes(n), 'missing ' + n)
     }
     const lods = await p.evaluate(() => gameLab.scene().filter((o) => o.type === 'LOD').length)
@@ -93,11 +103,13 @@ test('AAA stack: deterministic review cameras render distinct views', async ({ p
   })
 })
 
-test('AAA stack: ultra quality (SSR, TRAA, CSM) renders without GPU errors', async ({ page: p }) => {
+test('AAA stack: ultra quality (SSR, TAAU, CSM) renders without GPU errors', async ({
+  page: p,
+}) => {
   await withPage(p, 'ultra', async () => {
     const post = await p.evaluate(() => gameLab.post())
     assert.equal(post.ssr, true)
-    assert.equal(post.antialias, 'traa')
+    assert.equal(post.antialias, 'taau')
     assert.equal(post.csm, true)
     const shot = PNG.sync.read(await p.screenshot())
     assert(new Set(shot.data.subarray(shot.width * 4 * 100, shot.width * 4 * 300)).size > 32)

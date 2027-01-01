@@ -1,9 +1,11 @@
 import * as T from 'three/webgpu'
 import { createGull } from './animation/gull'
-import { createGLTFLoader, createKTX2Loader } from './assets/loaders'
 import gullUrl from './art/gull.glb?url'
 import buoyOptUrl from './art/optimized/buoy.glb?url'
 import gullOptUrl from './art/optimized/gull.glb?url'
+import fabricAlbedoUrl from './art/textures/fabric-albedo.png?url'
+import fabricNormalUrl from './art/textures/fabric-normal.png?url'
+import fabricOrmUrl from './art/textures/fabric-orm.png?url'
 import ktx2Url from './art/textures/paint-albedo.ktx2?url'
 import rockAlbedoUrl from './art/textures/rock-albedo.png?url'
 import rockNormalUrl from './art/textures/rock-normal.png?url'
@@ -11,16 +13,19 @@ import rockOrmUrl from './art/textures/rock-orm.png?url'
 import steelAlbedoUrl from './art/textures/steel-albedo.png?url'
 import steelNormalUrl from './art/textures/steel-normal.png?url'
 import steelOrmUrl from './art/textures/steel-orm.png?url'
-import fabricAlbedoUrl from './art/textures/fabric-albedo.png?url'
-import fabricNormalUrl from './art/textures/fabric-normal.png?url'
-import fabricOrmUrl from './art/textures/fabric-orm.png?url'
+import { createGLTFLoader, createKTX2Loader } from './assets/loaders'
 import { attachInspector } from './debug/scene'
 import { buildViews } from './debug/views'
-import { bakeLightmap } from './render/lightmap'
 import { createLighting } from './render/lighting'
+import { bakeLightmap } from './render/lightmap'
 import { fabricMaterial } from './render/materials'
 import { createPostStack } from './render/post'
-import { QUALITY_PRESETS, type QualityLevel, isQualityLevel, qualityFromSearch } from './render/quality'
+import {
+  isQualityLevel,
+  QUALITY_PRESETS,
+  type QualityLevel,
+  qualityFromSearch,
+} from './render/quality'
 import { createScenery } from './render/scenery'
 import { sheet } from './sheets'
 import { cloth } from './simulation/cloth'
@@ -73,12 +78,17 @@ async function start() {
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.0
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFSoftShadowMap
+  renderer.shadowMap.type = T.PCFShadowMap
 
   let quality: QualityLevel = qualityFromSearch(location.search)
   const lighting = createLighting(scene, renderer, camera)
+  // Auxiliary scenes (RoomEnvironment) can steal the DevTools MCP scene; re-announce ours.
+  const devtoolsHook = (globalThis as { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__
+  devtoolsHook?.dispatchEvent(new CustomEvent('observe', { detail: scene }))
   const post = createPostStack(renderer, scene, camera)
   let cameraLocked = false
+  let lastPhase = 0
+  let gullManual = false
 
   const offscreen = import.meta.env.DEV && location.search.includes('offscreen')
   let offscreenTarget: T.RenderTarget | undefined
@@ -254,7 +264,12 @@ async function start() {
     // Alternate flight modes so crossfades are visible during play.
     const phase = Math.floor(tick / 150) % 3
     const wanted = (['fly', 'glide', 'fly'] as const)[phase]
-    if (gull.state !== wanted) gull.setState(wanted, 0.6)
+    // A manual gameLab.gullState() holds until the automatic phase changes.
+    if (phase !== lastPhase) {
+      lastPhase = phase
+      gullManual = false
+    }
+    if (!gullManual && gull.state !== wanted) gull.setState(wanted, 0.6)
     ring.position.z += 0.11
     if (ring.position.z >= 2) {
       if (Math.abs(ring.position.x - p.x) < 0.65) score++
@@ -295,7 +310,10 @@ async function start() {
         steer,
         quality: (level?: string) => (isQualityLevel(level) ? applyQuality(level) : quality),
         post: () => post.describe(),
-        gullState: (name: string, fade?: number) => gull.setState(name, fade),
+        gullState: (name: string, fade?: number) => {
+          gullManual = true
+          return gull.setState(name, fade)
+        },
         compressedAssets: async () => {
           const loader = createGLTFLoader(renderer)
           const [buoyOpt, gullOpt] = await Promise.all([
@@ -329,11 +347,14 @@ async function start() {
             ktx2: [image.width, image.height],
           }
         },
+        bakeProbes: (bounces = 2) => lighting.bakeProbes(bounces),
+        probes: () => lighting.probeInfo(),
         bakeLightmap: (iterations = 60) => {
           const targets: T.Object3D[] = []
           scenery.traverse((o) => {
             // LOD levels share materials; baking one level would tint the others, so skip LODs.
-            if ((o as T.Mesh).isMesh && o.name !== '' && !(o.parent as T.LOD)?.isLOD) targets.push(o)
+            if ((o as T.Mesh).isMesh && o.name !== '' && !(o.parent as T.LOD)?.isLOD)
+              targets.push(o)
           })
           return bakeLightmap(renderer, camera, [pole, ...targets], { iterations })
         },

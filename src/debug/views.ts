@@ -1,4 +1,4 @@
-import * as T from 'three/webgpu'
+import type * as T from 'three/webgpu'
 
 export interface View {
   position: [number, number, number]

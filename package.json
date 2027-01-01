@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.3",
-    "three": "0.182.0"
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
@@ -35,7 +35,7 @@
     "@playwright/mcp": "0.0.88",
     "@playwright/test": "1.63.0",
     "@types/node": "24.19.5",
-    "@types/three": "0.182.0",
+    "@types/three": "0.188.0",
     "pngjs": "7.0.0",
     "threejs-devtools-mcp": "0.5.0",
     "typescript": "6.0.3",

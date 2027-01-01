@@ -64,7 +64,7 @@ export function pbrMaterial(
  * Ocean material layered over the GPU heightfield: deep/shallow colour by wave height,
  * animated procedural ripple normals, fresnel-driven roughness and clearcoat for sun glints.
  */
-export function oceanMaterial(heightfieldNormal: T.Node) {
+export function oceanMaterial(heightfieldNormal: T.Node<'vec3'>) {
   const m = new T.MeshPhysicalNodeMaterial()
   const p = positionWorld
   const t = time

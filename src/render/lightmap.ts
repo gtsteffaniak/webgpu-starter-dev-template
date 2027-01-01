@@ -54,13 +54,20 @@ export async function bakeLightmap(
   if (data instanceof Float32Array || data instanceof Uint16Array) {
     for (let i = 0; i < resolution * resolution; i++) {
       for (let c = 0; c < 3; c++) {
-        const v = data instanceof Uint16Array ? T.DataUtils.fromHalfFloat(src[i * 4 + c]) : src[i * 4 + c]
+        const v =
+          data instanceof Uint16Array ? T.DataUtils.fromHalfFloat(src[i * 4 + c]) : src[i * 4 + c]
         image.data[i * 4 + c] = Math.round(Math.min(1, Math.max(0, v)) * 255)
       }
       image.data[i * 4 + 3] = 255
     }
   } else {
-    image.data.set(new Uint8Array((data as Uint8Array).buffer, (data as Uint8Array).byteOffset, resolution * resolution * 4))
+    image.data.set(
+      new Uint8Array(
+        (data as Uint8Array).buffer,
+        (data as Uint8Array).byteOffset,
+        resolution * resolution * 4,
+      ),
+    )
   }
   ctx.putImageData(image, 0, 0)
   return {

@@ -48,11 +48,16 @@ export function createScenery(tex: SceneryTextures) {
     [1.5, -0.5, -11, 1.4],
   ]
   islands.forEach(([x, y, z, s], i) => {
-    const lod = createLOD('island-' + i, [
-      { object: new T.Mesh(rockGeometry(4, i + 1), rockMat), distance: 0 },
-      { object: new T.Mesh(rockGeometry(2, i + 1), rockMat), distance: 12 },
-      { object: new T.Mesh(rockGeometry(0, i + 1), rockMat), distance: 22 },
-    ])
+    const lod = createLOD(
+      'island-' + i,
+      [
+        { object: new T.Mesh(rockGeometry(4, i + 1), rockMat), distance: 0 },
+        { object: new T.Mesh(rockGeometry(2, i + 1), rockMat), distance: 12 },
+        { object: new T.Mesh(rockGeometry(0, i + 1), rockMat), distance: 22 },
+      ],
+      0.25,
+      { dither: true },
+    )
     lod.position.set(x, y, z)
     lod.scale.setScalar(s)
     group.add(lod)
