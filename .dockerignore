@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!art.mjs
+!index.html
+!tsconfig.json
+!src/
+!src/**
+!tests/
+!tests/e2e/
+!tests/e2e/**
+**/node_modules
+**/.env*

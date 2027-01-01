@@ -1,0 +1,28 @@
+name: WebGPU checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile '*' config --quiet
+      - run: docker build -t webgpu-check:local .
+      - run: docker run --name webgpu-check --init --network none --shm-size=1g webgpu-check:local
+      - if: always()
+        run: |
+          mkdir -p artifacts
+          docker cp webgpu-check:/game/test-results artifacts/test-results || true
+          docker cp webgpu-check:/game/dist artifacts/dist || true
+          docker rm webgpu-check || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webgpu-check
+          path: artifacts

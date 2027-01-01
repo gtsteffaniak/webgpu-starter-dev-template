@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+.game-test-*/
+playwright-report/
+.playwright-mcp/
+.env*
+exports/
+release-dist/

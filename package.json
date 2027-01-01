@@ -1,0 +1,32 @@
+{
+  "name": "tide-run",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "art": "node art.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "check": "playwright test --config tests/e2e/playwright.config.mjs",
+    "mcp": "playwright-mcp --isolated",
+    "check:hmr": "npm run check -- --grep swap",
+    "dev:container": "vite --host 0.0.0.0 --strictPort",
+    "mcp:container": "node tests/e2e/mcp.mjs",
+    "probe:devtools": "DEVTOOLS_PROBE=1 npm run check -- --grep 'render and steer'",
+    "export": "node tools/export.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.3",
+    "three": "0.182.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@playwright/mcp": "0.0.88",
+    "@playwright/test": "1.63.0",
+    "@types/node": "24.19.5",
+    "@types/three": "0.182.0",
+    "pngjs": "7.0.0",
+    "threejs-devtools-mcp": "0.5.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.6"
+  }
+}

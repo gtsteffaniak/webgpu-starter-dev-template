@@ -1,0 +1,7 @@
+# Browser checks and MCP
+
+Follow [DEVELOPMENT.md](../../../../DEVELOPMENT.md) for portable and native commands. The starter uses Playwright Test and creates a disposable Vite root per test. Preserve this isolation. Treat offscreen output as a diagnostic. Test the actual canvas separately. Inspect screenshots, input, state, failure traces and asset replacement. Test broken files and watch for memory growth on repeated swaps.
+
+Use a configured MCP client when available. For new connections use the project command in the runbook with the client's native schema. Check available tool names, browser provisioning and connection before claiming integration. Keep the isolated browser on trusted local content. Navigate to Vite, inspect console and screenshot, then use browser evaluation where available. The starter exposes window.gameLab only in development. Call inspect(), pause(true), steer(2), advance(12), inspect(), capture the next rendered frame and pause(false). Extend with bounded typed actions and serializable snapshots for selected object IDs, camera and quality settings. Keep file edits with the coding agent. Never add arbitrary command endpoints or expose secrets.
+
+Run npm run build and serve dist with npx vite preview. Check cold start, resize, touch, keyboard, success, failure, restart, loading errors, console and absence of gameLab. Verify a visible frame separately from the loop counter. Record device, browser, backend, resolution, transfer size and warm frame intervals. State any unavailable checks explicitly.

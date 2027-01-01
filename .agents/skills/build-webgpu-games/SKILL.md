@@ -1,0 +1,28 @@
+---
+name: build-webgpu-games
+description: Build, edit, optimize and playtest lightweight browser 3D games and interactive websites using Three.js WebGPU, TypeScript, Vite and TSL. Use for GLB/glTF model creation and editing, PBR textures, animation clips, hot swapping, shaders, water, cloth, physics and AI or MCP-assisted iteration, including individual asset tasks, Docker Compose toolchains, portable starters and Playwright E2E tests.
+---
+
+# Build WebGPU games
+
+## Scope the edit
+
+- Read the user's latest constraints, relevant AGENTS.md, project rules, package scripts, lockfile and current changes. Preserve unrelated work and project conventions. Translate the request into observable behavior, a visual target and a test. Keep durable user rules in the project's existing rule file when requested. Distinguish defaults from requirements.
+- For an existing project, capture the baseline and patch the smallest relevant modules. Avoid replacing scaffolding or upgrading dependencies incidentally. For an asset alone, read [asset workflows](references/assets.md) and return the requested files without creating an unrelated game.
+- For portable tooling, tests or new projects read [the starter runbook](../../../DEVELOPMENT.md). Prefer Docker Compose for a reproducible toolchain when available and a real host browser for visual review. Retain a native path. Check docker compose version and docker info before promising a container run. Distinguish a parsed config from a built image and a passed native test from a passed container test.
+- For an existing project inventory its Dockerfiles, CI, test commands, package manager, asset loaders and custom Vite settings. Reuse its pinned base if compatible. Adapt mounts, test root, public files, aliases and startup to the actual app. Preserve the project's lockfile. Port only missing pieces. Use separate project names and loopback ports for concurrent games.
+- New projects use the canonical repository https://github.com/gtsteffaniak/webgpu-starter-dev-template via GitHub template or a pinned checkout. Read AGENTS.md and docs/IMPLEMENTATION-PLAN.md. Copy only source and tracked files; never copy node_modules or build artifacts. For existing projects apply targeted changes.
+- Keep app code, dependencies, tests and commands in the generated project. Keep the skill responsible for decisions and iterative work. If a shared template is adopted, version it and reference a pinned release, avoid editing two independent starter copies, and migrate existing games by targeted diffs.
+
+Keep the lockfile. Run art only to generate or deliberately replace the demo pair. Adapt the sample into the requested game. Remove irrelevant demo systems, text and assets. Preserve a coherent objective, feedback, input, restart and appropriate touch controls. Serve through localhost or HTTPS. Keep production a static Vite dist unless requested otherwise.
+
+## Choose systems
+
+- Keep gameplay state in stable entities independent of meshes, materials, clips and GPU resources. Use one renderer and loop. Keep Three and its type declarations aligned. Use three/webgpu and three/tsl with node materials. Check the actual backend after initialization. Explain unavailable WebGPU visibly and keep strict WebGPU requirements unless the user wants a fallback.
+- Read [simulation rules](references/simulation.md) for effects, physics, performance or GPU changes. Implement requested depth and label approximations. Keep optional libraries out of first load.
+- Read [asset workflows](references/assets.md) for creation, import, animation, optimization and Vite replacement. Keep edits reproducible from source.
+- Read [testing and MCP](references/iterate.md) for every interactive change. Use available browser tools or local Playwright. Keep automation development-only. Never require a specific AI provider.
+
+## Iterate until verified
+
+Reproduce at a known camera, viewport and tick. Modify one behavior or asset at a time. Rebuild, play, inspect pixels, console and state, compare with the target, correct regressions and repeat. Persist successful preview edits in project files. Repeat from a cold launch. Update tests for new behavior. Track persistent decisions and measured budgets with the project. Report changed files, how to run and control it, verified backend, actual tests and remaining limitations. Distinguish development-only behavior from what ships.

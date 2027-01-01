@@ -1,0 +1,25 @@
+name: Export release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t webgpu-release:local .
+      - run: docker run --name webgpu-release --init --network none --shm-size=1g webgpu-release:local
+      - run: |
+          mkdir -p exports
+          docker cp webgpu-release:/game/dist ./release-dist
+          tar -czf exports/webgpu-dist.tar.gz -C release-dist .
+          git archive --format=zip --prefix=webgpu-starter/ -o exports/webgpu-source.zip HEAD
+          (cd exports && sha256sum *.zip *.tar.gz > SHA256SUMS)
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes exports/*
