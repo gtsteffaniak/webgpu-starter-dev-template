@@ -14,6 +14,11 @@ services:
     command: ["npm","run","dev:container"]
     ports:
       - "127.0.0.1:${GAME_PORT:-5173}:5173"
+      # Three.js DevTools bridge proxy for gpu mode (mcp:three:gpu). Localhost only.
+      - "127.0.0.1:${GAME_BRIDGE_PORT:-9333}:${GAME_BRIDGE_PORT:-9333}"
+    extra_hosts:
+      # Lets MCP launchers inside the container reach a CDP forwarder on the host (see docs/GPU.md).
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./src:/game/src:ro
       - ./tests/e2e:/game/tests/e2e:ro

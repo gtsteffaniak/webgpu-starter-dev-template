@@ -53,7 +53,7 @@ Known issues on the software WebGPU path: GTAO produced dark streaks on the wate
 
 ## Review loop
 
-Use `gameLab.view(name)` and `gameLab.views()`, then capture and compare. Judge final appearance on a real GPU; software rendering is a diagnostic.
+Use `gameLab.view(name)` and `gameLab.views()`, then capture and compare. Judge final appearance on a real GPU: by default attach to a real-GPU browser with gpu mode (`npm run gpu:check`, `npm run mcp:gpu`, `npm run mcp:three:gpu`; see [GPU.md](GPU.md)). `npm run capture` launches its own browser, which is software rendering when `SOFTWARE_GPU=1`. If only software rendering is available, use it, and state clearly that visual-quality or FPS judgements were made on software rendering.
 
 ## Optional Blender MCP (disabled by default)
 

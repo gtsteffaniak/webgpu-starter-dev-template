@@ -33,11 +33,18 @@
       p {
         margin: 6px 0 0;
       }
+      #gpu-status {
+        display: block;
+        margin-top: 4px;
+        opacity: 0.8;
+        font-size: 12px;
+      }
     </style>
   </head>
   <body>
     <header>
       <b>TIDE RUN</b>　<output>Starting…</output>
+      <small id="gpu-status" hidden></small>
       <p>Guide the buoy through the gold rings · Drag or use ← →</p>
     </header>
     <script type="module" src="/src/main.ts"></script>

@@ -21,7 +21,11 @@
     "art:optimize": "node tools/art/optimize.mjs",
     "capture": "node tools/review/capture.mjs",
     "capture:sequence": "node tools/review/sequence.mjs",
-    "compare": "node tools/review/compare.mjs"
+    "compare": "node tools/review/compare.mjs",
+    "mcp:gpu": "node tests/e2e/mcp.mjs",
+    "mcp:three:gpu": "node tests/e2e/three-mcp.mjs",
+    "gpu:check": "node tools/gpu/check.mjs",
+    "gpu:cdp-forward": "node tools/gpu/cdp-forward.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.3",

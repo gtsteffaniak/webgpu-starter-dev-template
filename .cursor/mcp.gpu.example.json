@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npm",
+      "args": ["run", "mcp:gpu"],
+      "env": {
+        "GPU_CDP_URL": "http://127.0.0.1:9222"
+      }
+    },
+    "threejs-devtools": {
+      "command": "npm",
+      "args": ["run", "mcp:three:gpu"],
+      "env": {
+        "GPU_CDP_URL": "http://127.0.0.1:9222",
+        "DEV_URL": "http://127.0.0.1:5173",
+        "GPU_BRIDGE_PORT": "9333"
+      }
+    }
+  }
+}

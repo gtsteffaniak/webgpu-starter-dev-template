@@ -14,6 +14,7 @@ import steelAlbedoUrl from './art/textures/steel-albedo.png?url'
 import steelNormalUrl from './art/textures/steel-normal.png?url'
 import steelOrmUrl from './art/textures/steel-orm.png?url'
 import { createGLTFLoader, createKTX2Loader } from './assets/loaders'
+import { describeGpuAdapter, detectGpuAdapter, showSoftwareGpuBanner } from './debug/gpu'
 import { attachInspector } from './debug/scene'
 import { buildViews } from './debug/views'
 import { createLighting } from './render/lighting'
@@ -70,6 +71,18 @@ async function start() {
   })
 
   document.body.append(renderer.domElement)
+
+  // Report which WebGPU adapter is rendering: HUD line, gameLab.inspect().gpu, and (dev only)
+  // a dismissible warning banner when the adapter is a software/fallback one.
+  const gpuAdapter = import.meta.env.DEV ? await detectGpuAdapter(gpuDevice) : undefined
+  if (import.meta.env.DEV && gpuAdapter) {
+    const status = document.getElementById('gpu-status')
+    if (status) {
+      status.hidden = false
+      status.textContent = `GPU: ${describeGpuAdapter(gpuAdapter)} (${gpuAdapter.realGpu ? 'real GPU' : 'software'})`
+    }
+    if (gpuAdapter.software) showSoftwareGpuBanner(gpuAdapter)
+  }
 
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(48, 1, 0.1, 80)
@@ -299,6 +312,8 @@ async function start() {
           revision: visual.revision,
           swapFailure: visual.failure,
           backend: 'WebGPU',
+          gpu: gpuAdapter ?? null,
+          realGpu: gpuAdapter?.realGpu ?? false,
           rigid: rigid?.inspect(),
           quality,
           gull: gull.inspect(),
