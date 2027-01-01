@@ -26,3 +26,8 @@ Keep the lockfile. Run art only to generate or deliberately replace the demo pai
 ## Iterate until verified
 
 Reproduce at a known camera, viewport and tick. Modify one behavior or asset at a time. Rebuild, play, inspect pixels, console and state, compare with the target, correct regressions and repeat. Persist successful preview edits in project files. Repeat from a cold launch. Update tests for new behavior. Track persistent decisions and measured budgets with the project. Report changed files, how to run and control it, verified backend, actual tests and remaining limitations. Distinguish development-only behavior from what ships.
+
+## Vanilla high-end art
+
+- Author models, PBR textures, lighting, post and animation with vanilla Three.js r188 (three core, three/webgpu, three/tsl, three/addons) as described in [docs/VANILLA-AAA.md](../../../docs/VANILLA-AAA.md). Blender and Unreal Engine are not required. Use `npm run capture`, `npm run capture:sequence` and `npm run compare` for deterministic multi-angle review, and `npm run art:optimize` for meshopt compression.
+- Blender MCP ([ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)) is an optional integration, disabled by default; see `docs/mcp.blender.optional.json`. If used, export GLB from Blender and pass it through `art:optimize`. Do not add Blender to tests or CI.

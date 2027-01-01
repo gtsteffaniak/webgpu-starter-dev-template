@@ -4,6 +4,7 @@ import {
   Fn,
   instanceIndex,
   modelViewMatrix,
+  select,
   sin,
   uint,
   uniform,
@@ -46,18 +47,25 @@ export function cloth() {
     const x = i.mod(uint(n))
     const y = i.div(uint(n))
     return [
-      i.sub(x.min(uint(1))),
+      i.sub(select(x.greaterThan(uint(0)), uint(1), uint(0))),
       i.add(
-        uint(n - 1)
-          .sub(x)
-          .min(uint(1)),
+        select(
+          uint(n - 1)
+            .sub(x)
+            .greaterThan(uint(0)),
+          uint(1),
+          uint(0),
+        ),
       ),
-      i.sub(y.min(uint(1)).mul(uint(n))),
+      i.sub(select(y.greaterThan(uint(0)), uint(1), uint(0)).mul(uint(n))),
       i.add(
-        uint(n - 1)
-          .sub(y)
-          .min(uint(1))
-          .mul(uint(n)),
+        select(
+          uint(n - 1)
+            .sub(y)
+            .greaterThan(uint(0)),
+          uint(1),
+          uint(0),
+        ).mul(uint(n)),
       ),
     ]
   }

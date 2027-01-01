@@ -43,12 +43,25 @@ export function attachInspector(
         triangles: renderer.info.render.triangles,
       }
     },
-    metrics: () => ({
-      ...frame,
-      geometries: renderer.info.memory.geometries,
-      textures: renderer.info.memory.textures,
-      width: renderer.domElement.width,
-      height: renderer.domElement.height,
-    }),
+    metrics: () => {
+      const budget = { drawCalls: 250, triangles: 400000, textures: 96 }
+      const current = {
+        drawCalls: frame.drawCalls,
+        triangles: frame.triangles,
+        textures: renderer.info.memory.textures,
+      }
+      return {
+        ...frame,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        width: renderer.domElement.width,
+        height: renderer.domElement.height,
+        budget,
+        withinBudget:
+          current.drawCalls <= budget.drawCalls &&
+          current.triangles <= budget.triangles &&
+          current.textures <= budget.textures,
+      }
+    },
   }
 }
