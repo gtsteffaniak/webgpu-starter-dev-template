@@ -22,6 +22,9 @@ import { bakeLightmap } from './render/lightmap'
 import { fabricMaterial } from './render/materials'
 import { createPostStack } from './render/post'
 import {
+  type AoMode,
+  aoModeFromSearch,
+  isAoMode,
   isQualityLevel,
   QUALITY_PRESETS,
   type QualityLevel,
@@ -94,6 +97,7 @@ async function start() {
   renderer.shadowMap.type = T.PCFShadowMap
 
   let quality: QualityLevel = qualityFromSearch(location.search)
+  let aoOverride: AoMode | undefined = aoModeFromSearch(location.search)
   const lighting = createLighting(scene, renderer, camera)
   // Auxiliary scenes (RoomEnvironment) can steal the DevTools MCP scene; re-announce ours.
   const devtoolsHook = (globalThis as { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__
@@ -214,13 +218,29 @@ async function start() {
 
   scene.add(water.mesh, flag.mesh, pole, player, ring, scenery, gull.root)
 
+  function resolveQualitySettings(level: QualityLevel) {
+    const preset = QUALITY_PRESETS[level]
+    if (!aoOverride) return preset
+    return {
+      ...preset,
+      ao: aoOverride !== 'none',
+      aoMode: aoOverride,
+    }
+  }
+
   function applyQuality(level: QualityLevel) {
     quality = level
-    const settings = QUALITY_PRESETS[level]
+    const settings = resolveQualitySettings(level)
     lighting.apply(settings)
     post.setQuality(settings)
     renderer.setPixelRatio(Math.min(devicePixelRatio, settings.pixelRatio))
     return settings.level
+  }
+
+  function applyAoMode(mode: AoMode) {
+    aoOverride = mode
+    applyQuality(quality)
+    return mode
   }
   applyQuality(quality)
   water.mesh.name = 'water'
@@ -229,8 +249,16 @@ async function start() {
   pole.userData.editable = true
   ring.name = 'target-ring'
 
-  const rigid = new URLSearchParams(location.search).has('physics')
+  const searchParams = new URLSearchParams(location.search)
+  const rigid = searchParams.has('physics')
     ? await (await import('./simulation/rigid')).createRigidDemo(scene)
+    : undefined
+  const avbd = searchParams.has('avbd')
+    ? await (await import('./simulation/avbd')).createAvbdDemo(renderer, scene, [
+        player.position.x,
+        player.position.y,
+        player.position.z,
+      ])
     : undefined
 
   let tick = 0
@@ -271,6 +299,7 @@ async function start() {
     player.rotation.z = -v
     visual.update(1 / 30)
     rigid?.step()
+    avbd?.step(1 / 30, [p.x, p.y, p.z])
     water.step(renderer, tick / 30, p.x)
     flag.step(renderer, tick / 30)
     gull.update(1 / 30, player.position.clone().add(new T.Vector3(0, 0.6, 0)))
@@ -315,7 +344,9 @@ async function start() {
           gpu: gpuAdapter ?? null,
           realGpu: gpuAdapter?.realGpu ?? false,
           rigid: rigid?.inspect(),
+          avbd: avbd?.inspect(),
           quality,
+          aoMode: resolveQualitySettings(quality).aoMode,
           gull: gull.inspect(),
           visual: visual.inspect(),
         }),
@@ -324,6 +355,9 @@ async function start() {
         },
         steer,
         quality: (level?: string) => (isQualityLevel(level) ? applyQuality(level) : quality),
+        aoMode: (mode?: string) =>
+          isAoMode(mode) ? applyAoMode(mode) : resolveQualitySettings(quality).aoMode,
+        readAvbd: () => avbd?.read(),
         post: () => post.describe(),
         gullState: (name: string, fade?: number) => {
           gullManual = true
