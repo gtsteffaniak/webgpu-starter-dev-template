@@ -10,8 +10,8 @@ Enable a coding agent to produce a lightweight, realistic browser game, modify a
 | Fixed game state and visual child | A model update cannot reset gameplay or physics |
 | GLB/glTF and editable generation scripts | Standard delivery, UV/PBR/animation metadata; source reproducibility |
 | Browser visual feedback | Screenshots, input tests, structured scene metrics and errors are complementary |
-| Playwright MCP and gameLab | General cross-agent access, no mandatory vendor-specific editor |
-| Optional scene MCP / Blender | Useful specialized tools only when compatible and necessary |
+| Three.js DevTools MCP, Playwright MCP and gameLab | General cross-agent access, no mandatory vendor-specific editor |
+| Blender (optional) | Useful specialized DCC authoring when topology, UVs or rigging require it |
 | Docker + bind mounts | Isolated Linux browser/toolchain and fast local changes; match browser version |
 | Host browser GPU | Native presentation and device benchmark independent of container diagnostics |
 | Optional Rapier | WASM rigid bodies when CPU physics is acceptable; GPU examples use compute |
@@ -20,7 +20,7 @@ Enable a coding agent to produce a lightweight, realistic browser game, modify a
 
 ## Runtime boundaries
 
-src/main.ts owns application bootstrap, input, game tick and render loop. src/visual.ts loads and replaces the player visual. src/sheets.js demonstrates GPU heightfield waves and a simpler membrane. src/simulation/cloth.js uses XYZ position/velocity buffers, springs, pinned vertices and wind; no self-collision or arbitrary collision. src/simulation/rigid.ts is optional CPU/WASM rigid-body simulation loaded with a dynamic import. src/debug/scene.ts contains dev-only inspect and bounded preview actions. Keep new components in modules with explicit create, update and disposal lifecycles. Introduce core asset registry, worlds, physics components and effect managers only as the game actually needs them.
+src/main.ts owns application bootstrap, input, game tick and render loop. src/visual.ts loads and replaces the player visual. src/sheets.ts demonstrates GPU heightfield waves and a simpler membrane. src/simulation/cloth.ts uses XYZ position/velocity buffers, springs, pinned vertices and wind; no self-collision or arbitrary collision. src/simulation/rigid.ts is optional CPU/WASM rigid-body simulation loaded with a dynamic import. src/debug/scene.ts contains dev-only inspect and bounded preview actions. Keep new components in modules with explicit create, update and disposal lifecycles. Introduce core asset registry, worlds, physics components and effect managers only as the game actually needs them.
 
 ## Data flow
 AI changes source or asset script → Vite file watcher → dependency HMR → load replacement → swap visual child → inspect live frame/state → tests → static build. Material uniforms and camera can be previewed but the approved values belong in source. Source/shader edits outside explicit accepted boundaries may reload; preserve gameplay where practical. Do not imply HMR is a universal state transfer mechanism.

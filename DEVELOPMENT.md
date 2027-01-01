@@ -29,7 +29,7 @@ Build the current mounted game with docker compose exec -T dev npm run build and
 
 ## Native development
 
-Use Node 24, npm ci, node art.mjs --init, npm run build and npm run dev. Install Chromium with npx playwright install chromium or set CHROME to a compatible executable. Run npm run check separately. Set SOFTWARE_GPU=1 for trusted local diagnostics. Screenshots and traces go under test-results. Keep @playwright/test, the Dockerfile version check and Playwright image tag aligned. Regenerate the lockfile on dependency updates. Test both target architectures before claiming cross-platform coverage.
+Use Node 24, npm ci, node art.mjs --init, npm run lint, npm run build and npm run dev. Install Chromium with npx playwright install chromium or set CHROME to a compatible executable. Run npm run check:ci (lint, typecheck, E2E + Three.js DevTools MCP probe) or npm run check separately. Set SOFTWARE_GPU=1 for trusted local diagnostics. Screenshots and traces go under test-results. Keep @playwright/test, the Dockerfile version check and Playwright image tag aligned. Regenerate the lockfile on dependency updates. Test both target architectures before claiming cross-platform coverage.
 
 ## AI browser control
 
@@ -39,8 +39,8 @@ With dev running, configure the MCP client to execute the following stdio comman
 docker compose -f /absolute/project/compose.yaml exec -T dev node tests/e2e/mcp.mjs
 ```
 
-For native use run node tests/e2e/mcp.mjs from the project. Verify the browser tool list and navigate to http://127.0.0.1:5173/?offscreen inside the container. Use only trusted project content with software GPU flags. Inspect window.gameLab.inspect(), pause, steer and advance through gameLab, then inspect pixels and browser errors. The MCP package can have its own Playwright version. The launcher selects the test installation's Chromium explicitly. Recheck navigation after version changes.
+For native use run `npm run mcp` (Playwright MCP) and `npm run mcp:three` (Three.js DevTools MCP) from the project, or point your client at `.mcp.json` / `.cursor/mcp.json`. Verify the browser tool list and navigate to http://127.0.0.1:5173/?offscreen inside the container. Use only trusted project content with software GPU flags. Inspect window.gameLab.inspect(), pause, steer and advance through gameLab, then inspect pixels and browser errors. The MCP package can have its own Playwright version. The launcher selects the test installation's Chromium explicitly. Recheck navigation after version changes.
 
 Software tests read a WebGPU target onto a 2D canvas and advance per frame. Use the regular URL in a host browser to check native canvas presentation, touch, pointer input and hardware frame time. The isolated MCP browser has its own game state. Source edits propagate to both browsers.
 
-Optional rigid-body demo uses /?physics and loads Rapier lazily. Rapier runs CPU/WASM; water and cloth run as WebGPU compute shaders. See docs/MCP.md for the optional scene bridge compatibility probe. Source release includes the assets and generation scripts. If the project is obtained by source archive, it can be built without cloning.
+Optional rigid-body demo uses /?physics and loads Rapier lazily. Rapier runs CPU/WASM; water and cloth run as WebGPU compute shaders. See docs/MCP.md for Three.js DevTools MCP (`npm run mcp:three`, `npm run probe:devtools`) and Playwright MCP details. Source release includes the assets and generation scripts. If the project is obtained by source archive, it can be built without cloning.

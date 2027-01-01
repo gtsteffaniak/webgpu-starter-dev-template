@@ -17,8 +17,10 @@ services:
     volumes:
       - ./src:/game/src:ro
       - ./tests/e2e:/game/tests/e2e:ro
+      - ./tools:/game/tools:ro
       - ./index.html:/game/index.html:ro
       - ./tsconfig.json:/game/tsconfig.json:ro
+      - ./biome.json:/game/biome.json:ro
       - ./art.mjs:/game/art.mjs:ro
   art:
     <<: *game
@@ -35,6 +37,8 @@ services:
     volumes:
       - ./src:/game/src:ro
       - ./tests/e2e:/game/tests/e2e:ro
+      - ./tools:/game/tools:ro
       - ./index.html:/game/index.html:ro
       - ./tsconfig.json:/game/tsconfig.json:ro
+      - ./biome.json:/game/biome.json:ro
       - ./art.mjs:/game/art.mjs:ro
