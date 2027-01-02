@@ -117,6 +117,7 @@ test('default production bundle lazy-loads three-avbd in a separate chunk', asyn
       build: { outDir, emptyOutDir: true },
     })
     const html = readFileSync(join(outDir, 'index.html'), 'utf8')
+    assert.match(html, /src="\.\/assets\/index-/, 'Production entry should use a relative path')
     const assetsDir = join(outDir, 'assets')
     const files = readdirSync(assetsDir)
     const indexJs = files.find((f) => /^index-.*.js$/.test(f))

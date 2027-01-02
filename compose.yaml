@@ -25,6 +25,7 @@ services:
       - ./tools:/game/tools:ro
       - ./index.html:/game/index.html:ro
       - ./tsconfig.json:/game/tsconfig.json:ro
+      - ./vite.config.ts:/game/vite.config.ts:ro
       - ./biome.json:/game/biome.json:ro
       - ./art.mjs:/game/art.mjs:ro
   art:
@@ -45,5 +46,6 @@ services:
       - ./tools:/game/tools:ro
       - ./index.html:/game/index.html:ro
       - ./tsconfig.json:/game/tsconfig.json:ro
+      - ./vite.config.ts:/game/vite.config.ts:ro
       - ./biome.json:/game/biome.json:ro
       - ./art.mjs:/game/art.mjs:ro

@@ -4,6 +4,7 @@
 !art.mjs
 !index.html
 !tsconfig.json
+!vite.config.ts
 !src/
 !src/**
 !tests/

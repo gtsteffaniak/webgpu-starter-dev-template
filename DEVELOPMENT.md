@@ -15,7 +15,7 @@ Open http://127.0.0.1:5173 in a WebGPU browser. Use drag or the arrow keys. Run 
 
 The art job seeds both missing files, leaves existing pairs intact and refuses partial pairs. If Linux permissions differ, run docker compose run --rm --user "$(id -u):$(id -g)" art. To deliberately regenerate both demo outputs after editing art.mjs use docker compose run --rm art node art.mjs. Only this service mounts source writable. Avoid storing unique work at generated paths.
 
-Edit src, index.html or tests/e2e on the host. Vite handles live updates. Rerun docker compose run --rm e2e after test edits. Filter with docker compose run --rm e2e npm run check:hmr. Source and tests are read-only inside the test service. Playwright runs a private Vite instance on loopback per test, mutating only disposable copies. The test network has no external access. Add new project paths to the Dockerfile, .dockerignore, mounts and test fixture as needed. Rebuild dev and recreate it when package manifests, the lockfile or image change. Rebuild to refresh the standalone image snapshot before sharing.
+Edit src, index.html or tests/e2e on the host. Vite handles live updates. Rerun docker compose run --rm e2e after test edits. Filter with docker compose run --rm e2e npm run check:hmr. Source and tests are read-only inside the test service. Playwright runs a private Vite instance on loopback per test, mutating only disposable copies. The test network has no external access. Add new project paths to the Dockerfile, .dockerignore, mounts and test fixture as needed. The dev and e2e services mount `vite.config.ts`; rebuild the standalone Docker image to update its copy. Rebuild dev and recreate it when package manifests, the lockfile or image change. Rebuild to refresh the standalone image snapshot before sharing.
 
 For screenshots and failure traces, keep the stopped test container temporarily. Use a unique container name. Copy results even if the test exits nonzero and preserve its status in CI.
 
@@ -30,6 +30,12 @@ Build the current mounted game with docker compose exec -T dev npm run build and
 ## Native development
 
 Use Node 24, npm ci, node art.mjs --init, npm run lint, npm run build and npm run dev. Install Chromium with npx playwright install chromium or set CHROME to a compatible executable. Run npm run check:ci (lint, typecheck, E2E + Three.js DevTools MCP probe) or npm run check separately. Set SOFTWARE_GPU=1 for trusted local diagnostics. Screenshots and traces go under test-results. Keep @playwright/test, the Dockerfile version check and Playwright image tag aligned. Regenerate the lockfile on dependency updates. Test both target architectures before claiming cross-platform coverage.
+
+## GitHub Pages
+
+Every push to `main`, or a manual dispatch of `.github/workflows/pages.yml`, installs dependencies with `npm ci` on Node 24, runs `npm run build`, uploads `dist` as a Pages artifact and deploys that artifact in a separate job to the `github-pages` environment. There is no `gh-pages` branch. In the repository settings, set Pages source to **GitHub Actions**. When using this template for another project, update or disable the workflow and replace the demo link in the README.
+
+`vite.config.ts` sets `base: './'`, so the same build works at a host root or under a project path such as `/webgpu-starter-dev-template/`. Import or bundle assets through Vite rather than fetching root-absolute paths. The Playwright test `tests/e2e/pages.spec.mjs` builds the production site and checks it under a subpath, including the lazy physics chunks (software runs enable offscreen presentation only in that test build), as part of `npm run check:ci`.
 
 ## Real-GPU browser (gpu mode, default for development)
 
