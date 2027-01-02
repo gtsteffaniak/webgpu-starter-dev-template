@@ -18,7 +18,7 @@ Enable a coding agent to produce a lightweight, realistic browser game, modify a
 | Optional Rapier | Lazy-loaded WASM rigid bodies when CPU-authoritative gameplay physics is needed |
 | Optional `three-avbd` | Lazy-loaded WebGPU AVBD solver for jointed chains, ropes, breakable welds and many-body rigid dynamics; complements Rapier |
 | GitHub template | Canonical versioned project, selective upstream upgrades rather than replacing existing games |
-| Static deployment | Ship only build output; no Docker, AI or MCP required to play |
+| Static deployment | Ship only build output; no Docker, AI or MCP required to play. Vite uses relative asset paths; `.github/workflows/pages.yml` publishes `dist` to GitHub Pages as a build artifact |
 
 ## Runtime boundaries
 

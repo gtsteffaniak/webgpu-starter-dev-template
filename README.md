@@ -2,6 +2,18 @@
 
 A small original playable browser game and reusable AI-friendly development foundation. Vanilla TypeScript, Three.js WebGPU and TSL, Vite, GLB/glTF, GT-VBAO, optional Rapier and `three-avbd` GPU physics, Playwright and Docker. Runtime is a static website; no external service or game engine is required.
 
+## Live demo
+
+**[Play Tide Run in your browser](https://gtsteffaniak.github.io/webgpu-starter-dev-template/)** — no installation required.
+
+- [Ultra quality](https://gtsteffaniak.github.io/webgpu-starter-dev-template/?quality=ultra)
+- [Rapier and three-avbd physics together](https://gtsteffaniak.github.io/webgpu-starter-dev-template/?avbd&physics)
+- [SSAO fallback](https://gtsteffaniak.github.io/webgpu-starter-dev-template/?ao=ssao)
+- [Low quality](https://gtsteffaniak.github.io/webgpu-starter-dev-template/?quality=low) for slower devices
+- [Rapier physics](https://gtsteffaniak.github.io/webgpu-starter-dev-template/?physics) · [three-avbd mooring chain](https://gtsteffaniak.github.io/webgpu-starter-dev-template/?avbd)
+
+Requires a WebGPU-capable browser, such as recent desktop Chrome or Edge, with hardware acceleration enabled.
+
 ## Start
 
 ```sh
@@ -32,4 +44,4 @@ Read [AGENTS.md](AGENTS.md) first. Claude Code uses [CLAUDE.md](CLAUDE.md). The 
 - [Real-GPU browser development and gpu mode](docs/GPU.md)
 - [Vanilla Three.js AAA-style pipeline](docs/VANILLA-AAA.md) (no Blender or Unreal required; includes GT-VBAO, `three-avbd` and external example skills reference)
 
-Source archives are available from GitHub by commit or tag. CI produces a static build and test artifacts; the tag workflow creates exportable release archives if CI passes. Use the native browser to judge appearance and GPU performance. No promise of cross-device FPS is made.
+Source archives are available from GitHub by commit or tag. Every push to `main` builds the demo and publishes it to [GitHub Pages](https://gtsteffaniak.github.io/webgpu-starter-dev-template/) as a build artifact through [the Pages workflow](.github/workflows/pages.yml). CI produces a static build and test artifacts; the tag workflow creates exportable release archives if CI passes. Use the native browser to judge appearance and GPU performance. No promise of cross-device FPS is made.
